@@ -245,20 +245,257 @@ def build(seed=C.SEED, n_accounts=9000):
             # Each deposit is between $7,500 and $9,950, spread over 6 days.
             L.add(L.times(d + rng.uniform(0, 6, k)), "CASH", a, rng.uniform(7500, 9950, k), "Cash")
 
-    # Part 2C continues here: laundering schemes, KYC profiles, saving to the database
-    # For now, hand back everything we built so we can check it.
-    return L, accounts, role, by_kind
+        # ---------------- laundering schemes ----------------
 
+    # A counter so each scheme gets its own ID like S0001.
+    sid = 0
 
-# This part only runs when you start the file with: python -m aml_triage.generate
-if __name__ == "__main__":
-    # Build the fake bank and all its transactions.
-    L, accounts, role, by_kind = build()
-    # Turn the collected lists into one table.
+    # Helper that turns "hours after the start" into real timestamps for a scheme.
+    def scheme_ts(d0, offsets_h):
+        # How many timestamps we need.
+        n = len(offsets_h)
+        # 70% start in business hours (around noon), 30% at any hour of the day or night.
+        start_h = np.where(rng.random(n) < 0.7, np.clip(rng.normal(12, 3, n), 6, 20), rng.uniform(0, 24, n))
+        # Combine the scheme's start day, the start hour and the offset into one timestamp each.
+        return [L.start + pd.Timedelta(days=float(np.floor(d0)), hours=float(h) + float(o)) for h, o in zip(start_h, offsets_h)]
+
+    # How many schemes of each type to hide in the data.
+    plan = [("fan_in", 260), ("fan_out", 170), ("structuring", 200), ("cycle", 120),
+            ("scatter_gather", 130), ("rapid", 170)]
+
+    # Go through each scheme type and how many of it to create.
+    for typ, count in plan:
+        # Create that many schemes of this type.
+        for _ in range(count):
+            # Give the scheme a new ID.
+            sid += 1
+            s = f"S{sid:04d}"
+            # Pick the day the scheme starts, leaving room at the end so it finishes inside the 91 days.
+            d0 = rng.uniform(2, D - 5)
+
+            if typ == "fan_in":
+                # Pick the mule who collects the money.
+                mule = rng.choice(mules)
+                # Decide how many accounts pay in (7 to 22).
+                k = rng.integers(7, 23)
+                # Pick the paying accounts from the criminal network.
+                srcs = rng.choice(np.concatenate([mules, crooks]), k, replace=False)
+                # Each pays between $1,500 and $9,500.
+                amt = rng.uniform(1500, 9500, k)
+                # Spread the payments over 3 days (72 hours), in time order.
+                off = np.sort(rng.uniform(0, 72, k))
+                # Work out the timestamps of the incoming payments.
+                ts = scheme_ts(d0, off)
+                # Pick how each one is paid.
+                fmt = rng.choice(["ACH", "Wire", "Credit Card"], k)
+                # Add the incoming payments, marked as laundering.
+                L.add(ts, srcs, mule, amt, fmt, laundering=1, scheme=s, typology=typ)
+                # The mule forwards 85 to 97 percent of the total, in 1 to 3 transfers.
+                total, j = amt.sum() * rng.uniform(0.85, 0.97), rng.integers(1, 4)
+                # Send it 6 to 40 hours after the last payment arrived.
+                when = off[-1] + rng.uniform(6, 40, j)
+                ts = scheme_ts(d0, when)
+                # Choose which crooks receive it.
+                to = rng.choice(crooks, j)
+                # Add the outgoing transfers, split evenly.
+                L.add(ts, mule, to, np.full(j, total / j), "Wire", laundering=1, scheme=s, typology=typ)
+
+            elif typ == "fan_out":
+                # Pick the crook who sends the money.
+                src = rng.choice(crooks)
+                # Decide how many mules receive it (8 to 20).
+                k = rng.integers(8, 21)
+                # Spread the payments over 2 days.
+                ts = scheme_ts(d0, np.sort(rng.uniform(0, 48, k)))
+                # Pick the receiving mules, all different.
+                to = rng.choice(mules, k, replace=False)
+                # Each payment is $2,000 to $9,000.
+                amt = rng.uniform(2000, 9000, k)
+                # Paid by ACH or wire.
+                fmt = rng.choice(["ACH", "Wire"], k)
+                # Add the payments, marked as laundering.
+                L.add(ts, src, to, amt, fmt, laundering=1, scheme=s, typology=typ)
+
+            elif typ == "structuring":
+                # Pick who makes the deposits.
+                who = rng.choice(np.concatenate([mules, crooks]))
+                # Decide how many deposits (3 to 6).
+                k = rng.integers(3, 7)
+                # Each deposit is just under the $10,000 reporting limit.
+                amt = rng.uniform(8000, 9900, k)
+                # Spread them over 2 to about 7 days.
+                off = np.sort(rng.uniform(0, rng.uniform(48, 160), k))
+                # Work out the timestamps.
+                ts = scheme_ts(d0, off)
+                # Mostly cash, sometimes cheques.
+                fmt = rng.choice(["Cash", "Cash", "Cheque"], k)
+                # Add the deposits, marked as laundering.
+                L.add(ts, "CASH", who, amt, fmt, laundering=1, scheme=s, typology=typ)
+                # 60% of the time the money is then wired on to a crook.
+                if rng.random() < 0.6:
+                    ts = scheme_ts(d0, [off[-1] + rng.uniform(12, 72)])
+                    L.add(ts, who, rng.choice(crooks), [amt.sum() * 0.95], "Wire", laundering=1, scheme=s, typology=typ)
+
+            elif typ == "cycle":
+                # Decide how many accounts are in the loop (3 to 5).
+                n = rng.integers(3, 6)
+                # Pick the accounts in the loop, all different.
+                ring = rng.choice(np.concatenate([crooks, mules]), n, replace=False)
+                # The starting amount is $20,000 to $120,000.
+                amt = rng.uniform(20000, 120000)
+                # Hours since the start of the scheme.
+                t = 0.0
+                # Move the money one step around the loop at a time.
+                for i in range(n):
+                    # Each step happens 6 to 60 hours after the last one.
+                    t += rng.uniform(6, 60)
+                    # A little is kept at each step (1 to 8 percent).
+                    amt *= rng.uniform(0.92, 0.99)
+                    # Pay the next account; after the last one, the money returns to the first ("% n" wraps around).
+                    L.add(scheme_ts(d0, [t]), ring[i], ring[(i + 1) % n], [amt], "Wire", laundering=1, scheme=s, typology=typ)
+
+            elif typ == "scatter_gather":
+                # Pick the crook who starts it and the crook who ends up with the money.
+                src, sink = rng.choice(crooks, 2, replace=False)
+                # Decide how many mules are in the middle (6 to 14).
+                m = rng.integers(6, 15)
+                # Pick those mules.
+                mids = rng.choice(mules, m, replace=False)
+                # Each mule gets $3,000 to $9,500.
+                amt = rng.uniform(3000, 9500, m)
+                # Spread over the first day.
+                off = rng.uniform(0, 24, m)
+                # Scatter: the source pays every mule.
+                L.add(scheme_ts(d0, off), src, mids, amt, "ACH", laundering=1, scheme=s, typology=typ)
+                # Each mule forwards it 20 to 70 hours later.
+                ts = scheme_ts(d0, off + rng.uniform(20, 70, m))
+                # Gather: every mule pays the sink, keeping 2 to 10 percent.
+                L.add(ts, mids, sink, amt * rng.uniform(0.9, 0.98, m), "ACH", laundering=1, scheme=s, typology=typ)
+
+            elif typ == "rapid":
+                # Pick the mule.
+                mule = rng.choice(mules)
+                # One big incoming wire of $25,000 to $150,000.
+                amt = rng.uniform(25000, 150000)
+                # Often in a foreign currency.
+                cur = rng.choice(["Euro", "Mexican Peso", "US Dollar", "UK Pound"])
+                # Work out its timestamp, then add it from a crook.
+                ts = scheme_ts(d0, [0.0])
+                L.add(ts, rng.choice(crooks), mule, [amt], "Wire", cur, laundering=1, scheme=s, typology=typ)
+                # Send it straight out in 1 to 3 transfers, 2 to 30 hours later.
+                j = rng.integers(1, 4)
+                ts = scheme_ts(d0, rng.uniform(2, 30, j))
+                to = rng.choice(crooks, j)
+                # Keep 2 to 12 percent and split the rest evenly.
+                L.add(ts, mule, to, np.full(j, amt * rng.uniform(0.88, 0.98) / j), "Wire", laundering=1, scheme=s, typology=typ)
+
+    # ---------------- turn everything into one clean table ----------------
+
+    # Turn the collected lists into a table.
     tx = pd.DataFrame(L.rows)
-    # Show how many transactions were created, with commas for readability.
-    print(f"transactions: {len(tx):,}")
-    # Show how many of each payment type there are.
-    print(tx.payment_format.value_counts())
-    # Show the 3 biggest payments, to check the house sales and processor wires look right.
-    print(tx.sort_values("amount_usd", ascending=False).head(3)[["ts", "from_account", "to_account", "amount_usd"]])
+    # Drop anything that spilled past the 91 days.
+    tx = tx[(tx.ts >= L.start) & (tx.ts < L.start + pd.Timedelta(days=D))]
+    # Work out the amount in the original currency (we generated everything in US dollars).
+    tx["amount_paid"] = (tx.amount_usd / tx.currency.map(C.RATES_TO_USD)).round(2)
+    # Sort by time so the order is always the same.
+    tx = tx.sort_values(["ts", "from_account", "to_account", "amount_paid"], kind="mergesort").reset_index(drop=True)
+    # Store time as plain text, rounded to whole seconds.
+    tx["ts"] = tx.ts.dt.strftime("%Y-%m-%dT%H:%M:%S")
+    # Give every transaction a stable ID: a short fingerprint of its row number and contents.
+    tx["txn_id"] = ["T" + hashlib.sha256(f"{i}|{r.ts}|{r.from_account}|{r.to_account}|{r.amount_paid}".encode()).hexdigest()[:12]
+                    for i, r in enumerate(tx.itertuples())]
+    # Stop with an error if any two transactions got the same ID.
+    assert tx.txn_id.is_unique
+
+    # ---------------- KYC profiles (from account type only, never from the answer key) ----------------
+
+    # Expected monthly activity for each type: payments per day x typical amount x 30 days.
+    exp = {k: OUT_RATE[k] * np.exp(AMOUNT[k][0] + AMOUNT[k][1] ** 2 / 2) * 30 for k in KIND_P}
+    # Merchants also expect their customer card payments.
+    exp["merchant"] += 1.8 * np.exp(4.1 + 0.32) * 30
+    # Processors expect large flows in and out.
+    exp["processor"] = 1.0 * np.exp(9.4 + 0.245) * 30 * 2
+    # Cash businesses expect their deposits.
+    exp["cash_business"] = 0.6 * 4500 * 30
+    # Employers expect two payrolls a month.
+    exp["payroll"] += 20 * 2300 * 2
+    # Start the KYC table from the account list.
+    kyc = accounts[["account_id", "entity_id"]].copy()
+    # Each profile gets an ID like K00001.
+    kyc["kyc_id"] = ["K" + a[1:] for a in kyc.account_id]
+    # Person or business.
+    kyc["customer_type"] = np.where(accounts.kind == "individual", "individual", "business")
+    # A job for people, a sector for businesses.
+    kyc["occupation_or_sector"] = [rng.choice(OCCUPATIONS) if k == "individual" else SECTOR[k] for k in accounts.kind]
+    # Declared monthly volume, made noisy on purpose, and 10% are out of date (only a quarter of the real amount).
+    kyc["expected_monthly_usd"] = [round(exp[k] * rng.lognormal(0, 0.6) * (0.25 if rng.random() < 0.1 else 1.0), -2)
+                                   for k in accounts.kind]
+    # Decide which accounts are new: 40% of mules (realistic), 15% of everyone else.
+    new_acct = np.array([rng.random() < (0.4 if role[a] == "mule" else 0.15) for a in accounts.account_id])
+    # New accounts opened 20 to 400 days ago; older ones up to 10 years ago (days before the start).
+    onboard = np.where(new_acct, rng.uniform(-400, -20, len(kyc)), rng.uniform(-3650, -60, len(kyc)))
+    # Turn those day counts into dates.
+    kyc["onboarded_on"] = [(L.start + pd.Timedelta(days=float(d))).strftime("%Y-%m-%d") for d in onboard]
+    # Risk rating: processors and cash businesses are rated riskier, as banks do.
+    kyc["risk_rating"] = [rng.choice(["low", "medium", "high"],
+                                     p=[0.55, 0.35, 0.10] if k in ("processor", "cash_business") else [0.75, 0.21, 0.04])
+                          for k in accounts.kind]
+
+    # ---------------- adverse media (fake news hits, only weakly linked to crime) ----------------
+
+    # Start an empty list of news hits.
+    media = []
+    # Go through every account with its name.
+    for a, n in zip(accounts.account_id, accounts.entity_name):
+        # Chance of a news hit: crooks 12%, mules 4%, innocent customers 2.5%. Noisy on purpose.
+        p = 0.12 if role[a] == "crook" else 0.04 if role[a] == "mule" else 0.025
+        # Roll the dice.
+        if rng.random() < p:
+            # Create one news record.
+            media.append({"media_id": f"M{a[1:]}", "entity_id": "E" + a[1:], "entity_name": n,
+                          "source": rng.choice(["Local Tribune", "Business Wire Daily", "Metro Courier", "Regional Ledger"]),
+                          "published": (L.start - pd.Timedelta(days=int(rng.integers(10, 900)))).strftime("%Y-%m-%d"),
+                          "headline": rng.choice(["named in civil dispute with former partner",
+                                                  "linked to company under tax inquiry",
+                                                  "mentioned in report on online marketplace fraud",
+                                                  "subject of consumer complaints",
+                                                  "listed as director of dissolved firm"])})
+    # Turn the list into a table.
+    media = pd.DataFrame(media)
+    # Hand back the four tables. The "kind" column is dropped: the system must not know who is a merchant or mule.
+    return tx, accounts.drop(columns=["kind"]), kyc, media
+
+
+def main():
+    # Make sure the data folder exists.
+    C.DATA.mkdir(exist_ok=True)
+    # Build the whole fake bank.
+    tx, accounts, kyc, media = build()
+    # Delete any old database so we start fresh.
+    if C.LEDGER_DB.exists():
+        C.LEDGER_DB.unlink()
+    # Open (create) the database file.
+    con = sqlite3.connect(C.LEDGER_DB)
+    # Save the transactions the system is allowed to see, plus the label column for grading later.
+    tx[["txn_id", "ts", "from_account", "to_account", "amount_paid", "currency", "amount_usd",
+        "payment_format", "is_laundering"]].to_sql("transactions", con, index=False)
+    # Save which scheme each laundering transaction belongs to, kept apart, for grading only.
+    tx[["txn_id", "scheme_id", "typology"]].dropna().to_sql("answer_key", con, index=False)
+    # Save accounts, KYC profiles and news hits.
+    accounts.to_sql("accounts", con, index=False)
+    kyc.to_sql("kyc_profiles", con, index=False)
+    media.to_sql("adverse_media", con, index=False)
+    # Add indexes so looking up an account's transactions is fast (like a book's index).
+    con.execute("CREATE INDEX ix_from ON transactions(from_account, ts)")
+    con.execute("CREATE INDEX ix_to ON transactions(to_account, ts)")
+    # Write everything to disk and close.
+    con.commit()
+    con.close()
+    # Print a summary.
+    print(f"transactions: {len(tx):,}  laundering: {tx.is_laundering.sum():,} ({tx.is_laundering.mean():.2%})  "
+          f"accounts: {len(accounts):,}  media hits: {len(media)}")
+
+
+# Run main() when started with: python -m aml_triage.generate
+if __name__ == "__main__":
+    main()
