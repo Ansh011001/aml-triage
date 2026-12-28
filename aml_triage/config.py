@@ -27,3 +27,18 @@ THRESHOLD_VERSION = "threshold_v1"
 RECALL_TARGET = 0.98 #we want to recall at least this fraction of the alerts that are actually suspicious
 CONFIDENCE = 0.95 #we want to be 95% sure that true recall is at least RECALL_TARGET
 DISPOSITION_LAG_DAYS = 7 # a past alert counts as "escalated" only a week after it was created, to give the human investigators time to review it
+
+# Load secrets from the .env file (which git ignores) into the environment, so the Claude client can find the key.
+import os
+# The .env file in the project folder.
+_env = ROOT / ".env"
+# Only if the file exists.
+if _env.exists():
+    # Read it line by line.
+    for _line in _env.read_text().splitlines():
+        # Skip blank lines and comments; keep lines like NAME=value.
+        if "=" in _line and not _line.strip().startswith("#"):
+            # Split at the first = sign.
+            _k, _v = _line.split("=", 1)
+            # Set it, unless it is already set in the terminal.
+            os.environ.setdefault(_k.strip(), _v.strip())

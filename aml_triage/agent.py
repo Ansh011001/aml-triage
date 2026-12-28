@@ -68,51 +68,58 @@ class ClaudePlanner:
     version = "claude_planner_v1"
 
     def __init__(self, model=None):
-        # Import here, so the project still runs for people without the anthropic package.
+        # Imported here, so the project still runs for people without the anthropic package.
         import anthropic
-        # The client reads ANTHROPIC_API_KEY from the environment.
+        # The client reads ANTHROPIC_API_KEY from the environment (loaded from .env by config.py).
         self.client = anthropic.Anthropic()
-        # Which Claude model to use. Haiku for cheap testing, Sonnet for the final run.
+        # Haiku by default: cheap for testing. Sonnet for the showcase.
         self.model = model or os.environ.get("AML_CLAUDE_MODEL", "claude-haiku-5-5")
-        # The playbook instructions from Step 1.
+        # The playbook instructions.
         self.system = (C.ROOT / "prompts" / "playbook_v1.md").read_text()
+        # Running total of tokens used, for the cost report.
+        self.usage = {"input": 0, "output": 0}
 
     def investigate(self, alert, runner):
-        # Only the alert facts Claude needs (no label, of course).
+        # Only the alert facts Claude needs.
         msg = {k: alert[k] for k in ["alert_id", "rule_id", "subject_account", "window_start", "window_end", "metric", "threshold"]}
-        # The conversation starts with one message: the task.
+        # The conversation starts with the task.
         messages = [{"role": "user", "content": "Investigate this alert. Call tools to gather evidence, then reply DONE "
                                                 f"with a one-line summary.\n{json.dumps(msg)}"}]
         # Keep going while there is budget left.
         while len(runner.calls) < runner.budget:
-            # Ask Claude what to do next. temperature=0 makes its choices as consistent as possible.
-            resp = self.client.messages.create(model=self.model, max_tokens=1500, temperature=0, system=self.system,
+            # Ask Claude what to do next.
+            resp = self.client.messages.create(model=self.model, max_tokens=4000, system=self.system,
                                                tools=TOOL_SCHEMAS, messages=messages)
+            # Count the tokens this call used.
+            self.usage["input"] += resp.usage.input_tokens
+            self.usage["output"] += resp.usage.output_tokens
             # Add Claude's reply to the conversation.
             messages.append({"role": "assistant", "content": resp.content})
-            # If Claude did not ask for a tool, it is finished.
+            # No tool request means Claude has finished.
             if resp.stop_reason != "tool_use":
                 return {"planner": self.name, "model": self.model, "stop_reason": resp.stop_reason}
-            # Run every tool Claude asked for in this reply.
             results = []
             for block in resp.content:
                 if block.type == "tool_use":
                     try:
                         # Copy the arguments Claude chose.
                         args = dict(block.input)
-                        # Force the no-peeking date for the graph tool, whatever Claude asked.
+                        # SAFETY: never let Claude look past the alert window, whatever it asked for.
+                        if "end" in args and str(args["end"]) > alert["window_end"]:
+                            args["end"] = alert["window_end"]
+                        if block.name == "prior_alerts":
+                            args["before"] = alert["window_start"]
                         if block.name == "counterparty_graph":
-                            args.setdefault("as_of", alert["window_start"])
+                            args["as_of"] = alert["window_start"]
                         # Run it through the ToolRunner, so it is budgeted and logged.
                         out = runner.call(block.name, **args)
-                        # Send back the result as text, cut to 20,000 characters to control cost.
+                        # Send back the result, cut to 20,000 characters to control cost.
                         content = json.dumps(out, default=str)[:20000]
                     except Exception as exc:
-                        # If the tool failed (bad arguments, budget), tell Claude instead of crashing.
+                        # A failed tool goes back to Claude as a message, so it can correct itself.
                         content = f"ERROR: {exc}"
-                    # Package the result so Claude knows which request it answers.
                     results.append({"type": "tool_result", "tool_use_id": block.id, "content": content})
-            # Send all the results back as the next message.
+            # Send the results back.
             messages.append({"role": "user", "content": results})
         # Out of budget.
         return {"planner": self.name, "model": self.model, "stop_reason": "budget"}

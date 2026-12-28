@@ -153,27 +153,47 @@ class ClaudeWriter:
     name = "claude"
 
     def __init__(self, model=None):
-        # Imported here so the project runs without the anthropic package.
+        # Imported here, so the project runs without the anthropic package.
         import anthropic
         self.client = anthropic.Anthropic()
         self.model = model or os.environ.get("AML_CLAUDE_MODEL", "claude-haiku-5-5")
+        # Running total of tokens used.
+        self.usage = {"input": 0, "output": 0}
 
     def write(self, bundle, score, threshold, contributions):
-        # The exact JSON shape we require, generated from the Narrative class.
+        # The exact JSON shape we require.
         schema = Narrative.model_json_schema()
         # A slimmer copy of the evidence, to keep the request small and cheap.
         slim = {"alert": bundle["alert"], "txns": list(bundle["txns"].values())[:300], "kyc": bundle["kyc"],
                 "media": bundle["media"], "prior_alerts": bundle["prior_alerts"],
                 "graph": {k: v for k, v in (bundle["graph"] or {}).items() if k != "edges"}}
-        # The instructions: the shape, the citation rule, the score, and the evidence.
-        prompt = (f"Write a {'SAR draft' if score >= threshold else 'closure rationale'} as JSON matching this schema:\n"
-                  f"{json.dumps(schema)}\nEvery factual claim must cite record IDs from the evidence and state its facts "
-                  f"(amount_usd = sum of cited transactions, count = number cited). Score {score:.3f}, threshold {threshold:.3f}.\n"
-                  f"Evidence:\n{json.dumps(slim, default=str)}\nReturn JSON only.")
-        resp = self.client.messages.create(model=self.model, max_tokens=3000, temperature=0,
+        # The instructions.
+        prompt = (f"Write a {'SAR draft' if score >= threshold else 'closure rationale'} for alert {bundle['alert']['alert_id']} "
+                  f"as JSON matching this schema:\n{json.dumps(schema)}\n"
+                  "Rules: every factual claim must cite record IDs from the evidence; amount_usd must equal the sum of the cited "
+                  "transactions; count must equal the number of cited transactions; only the final sentence about the score may "
+                  "have framing=true and no citations. "
+                  "You may cite ONLY these ID types: transaction IDs (keys of txns), account IDs that appear as keys of kyc, "
+                  "media_id values, and alert_id values listed in prior_alerts. Never cite the alert's own ID, and never cite "
+                  "an account ID that is not a key of kyc. A sentence about the graph or the alert itself has no citable "
+                  "record, so leave it out. If you set window=[start, end], every cited transaction must have start <= ts < end "
+                  "(end is excluded). ratio_out_in is (sum of cited transactions sent by the subject) divided by (sum of cited "
+                  "transactions received by the subject), so cite both sides. "
+                  f"Score {score:.3f}, threshold {threshold:.3f}.\n"
+                  f"Evidence:\n{json.dumps(slim, default=str)}\nReturn only the JSON, no other text.")
+        resp = self.client.messages.create(model=self.model, max_tokens=8000,
                                            messages=[{"role": "user", "content": prompt}])
+        # Count the tokens.
+        self.usage["input"] += resp.usage.input_tokens
+        self.usage["output"] += resp.usage.output_tokens
+        # The reply text.
+        # The reply can start with a "thinking" block; keep only the text blocks.
+        text = "".join(b.text for b in resp.content if b.type == "text").strip()
+        # Models sometimes wrap JSON in ```json ... ``` fences: remove them.
+        if text.startswith("```"):
+            text = text.split("\n", 1)[1].rsplit("```", 1)[0]
         # Pydantic rejects anything that does not match the shape.
-        return Narrative.model_validate_json(resp.content[0].text)
+        return Narrative.model_validate_json(text)
 
 
 def get_writer():
