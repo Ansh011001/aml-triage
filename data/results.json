@@ -1,0 +1,221 @@
+{
+  "test": {
+    "alerts": 6148,
+    "laundering": 589,
+    "caught": 588,
+    "recall": 0.99830220713073,
+    "recall_ci95": [
+      0.9905771329465612,
+      0.9999570165299545
+    ],
+    "recall_lower_bound": 0.9919714525653517,
+    "false_alarms": 5559,
+    "cleared": 4674,
+    "cleared_share": 0.8407987048030221,
+    "review_queue": 1473
+  },
+  "threshold": {
+    "threshold": 0.08715083100896993,
+    "version": "threshold_v1",
+    "validation_positives": 671,
+    "validation_caught": 664,
+    "recall_lower_bound": 0.9804949004207802,
+    "target": 0.98,
+    "confidence": 0.95,
+    "scorer_path": "/Users/anshdatir/Desktop/Projects/aml-triage/models/scorer_v1.joblib",
+    "scorer_hash": "8b33d08c7360d7dddbf643fc27a22e6bbc8c0eecb4b6949077ee722defa04c73"
+  },
+  "arms": [
+    {
+      "arm": "Rules only, queue in arrival order",
+      "threshold": 0.011909738341017828,
+      "test_recall": 0.9881154499151104,
+      "recall_ci95": [
+        0.9756673477362549,
+        0.995208809411404
+      ],
+      "benign_cleared": 0.01097319661809678,
+      "pr_auc": 0.09254000923713039,
+      "roc_auc": 0.47628694318181475
+    },
+    {
+      "arm": "Rank by amount moved",
+      "threshold": 9.102219383048835,
+      "test_recall": 0.9915110356536503,
+      "recall_ci95": [
+        0.9803015218327905,
+        0.9972380760443172
+      ],
+      "benign_cleared": 0.17593092282784673,
+      "pr_auc": 0.1263975053928249,
+      "roc_auc": 0.6441555641274905
+    },
+    {
+      "arm": "Scorer on rule features only",
+      "threshold": 0.15795740201883235,
+      "test_recall": 0.9949066213921901,
+      "recall_ci95": [
+        0.9851877051154351,
+        0.9989483886855338
+      ],
+      "benign_cleared": 0.051448102176650475,
+      "pr_auc": 0.2247980590735889,
+      "roc_auc": 0.7199371703635427
+    },
+    {
+      "arm": "Full scorer (32 features)",
+      "threshold": 0.08715083100896993,
+      "test_recall": 0.99830220713073,
+      "recall_ci95": [
+        0.9905771329465612,
+        0.9999570165299545
+      ],
+      "benign_cleared": 0.8407987048030221,
+      "pr_auc": 0.9459436100956337,
+      "roc_auc": 0.9927626196036896
+    }
+  ],
+  "per_typology": [
+    {
+      "typology": "cycle",
+      "alerts": 91,
+      "caught": 91,
+      "recall": 1.0
+    },
+    {
+      "typology": "fan_in",
+      "alerts": 307,
+      "caught": 307,
+      "recall": 1.0
+    },
+    {
+      "typology": "fan_out",
+      "alerts": 163,
+      "caught": 162,
+      "recall": 0.9938650306748467
+    },
+    {
+      "typology": "rapid",
+      "alerts": 55,
+      "caught": 55,
+      "recall": 1.0
+    },
+    {
+      "typology": "scatter_gather",
+      "alerts": 130,
+      "caught": 130,
+      "recall": 1.0
+    },
+    {
+      "typology": "structuring",
+      "alerts": 69,
+      "caught": 69,
+      "recall": 1.0
+    }
+  ],
+  "rule_recall": 0.9251930073653385,
+  "end_to_end_recall": 0.9236222212747353,
+  "narratives": {
+    "claims": 27313,
+    "passed": 27313,
+    "ids": 373045,
+    "ids_resolved": 373045,
+    "pass_rate": 1.0,
+    "id_resolution": 1.0
+  },
+  "replay": {
+    "sampled": 200,
+    "matched": 200
+  },
+  "audit_chain": {
+    "verified": true,
+    "entries": 73959
+  },
+  "score_histogram": {
+    "benign": [
+      4104,
+      359,
+      151,
+      117,
+      74,
+      72,
+      52,
+      53,
+      38,
+      28,
+      28,
+      19,
+      21,
+      26,
+      21,
+      16,
+      15,
+      10,
+      18,
+      21,
+      12,
+      15,
+      18,
+      18,
+      12,
+      18,
+      15,
+      11,
+      9,
+      15,
+      12,
+      15,
+      17,
+      8,
+      22,
+      9,
+      19,
+      47,
+      24,
+      0
+    ],
+    "laundering": [
+      1,
+      0,
+      0,
+      0,
+      3,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      3,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      2,
+      0,
+      1,
+      1,
+      1,
+      2,
+      0,
+      2,
+      3,
+      2,
+      0,
+      3,
+      15,
+      15,
+      17,
+      31,
+      66,
+      118,
+      296
+    ]
+  },
+  "runtime_seconds": 406.0
+}
