@@ -1,0 +1,12 @@
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+joblib==1.6.0
+pydantic==2.14.4
+pytest==9.2.0
+# The live demo app
+streamlit==1.69.0
+altair==6.4.0
+# Only needed for Claude mode (python -m aml_triage.claude_compare)
+anthropic==2.25.0

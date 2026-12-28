@@ -173,9 +173,9 @@ class ClaudeWriter:
                   "Rules: every factual claim must cite record IDs from the evidence; amount_usd must equal the sum of the cited "
                   "transactions; count must equal the number of cited transactions; only the final sentence about the score may "
                   "have framing=true and no citations. "
-                  "You may cite ONLY these ID types: transaction IDs (keys of txns), account IDs that appear as keys of kyc, "
+                  "You may cite ONLY these ID types: transaction IDs (keys of txns), KYC profile IDs (keys of kyc, like K00991), "
                   "media_id values, and alert_id values listed in prior_alerts. Never cite the alert's own ID, and never cite "
-                  "an account ID that is not a key of kyc. A sentence about the graph or the alert itself has no citable "
+                  "an account ID (cite the KYC profile ID instead). A sentence about the graph or the alert itself has no citable "
                   "record, so leave it out. If you set window=[start, end], every cited transaction must have start <= ts < end "
                   "(end is excluded). ratio_out_in is (sum of cited transactions sent by the subject) divided by (sum of cited "
                   "transactions received by the subject), so cite both sides. "
@@ -193,7 +193,14 @@ class ClaudeWriter:
         if text.startswith("```"):
             text = text.split("\n", 1)[1].rsplit("```", 1)[0]
         # Pydantic rejects anything that does not match the shape.
-        return Narrative.model_validate_json(text)
+        narr = Narrative.model_validate_json(text)
+        # The kind of document follows from the score, so code sets it, not the model.
+        # (On Day 6, Claude labelled 69 of 100 narratives with the wrong kind.)
+        want = "sar_draft" if score >= threshold else "closure_rationale"
+        if narr.kind != want:
+            self.kind_fixes = getattr(self, "kind_fixes", 0) + 1
+            narr = narr.model_copy(update={"kind": want})
+        return narr
 
 
 def get_writer():
