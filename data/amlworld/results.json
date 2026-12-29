@@ -1,0 +1,239 @@
+{
+  "test": {
+    "alerts": 9072,
+    "laundering": 197,
+    "caught": 196,
+    "recall": 0.9949238578680203,
+    "recall_ci95": [
+      0.972043539730062,
+      0.9998714914661307
+    ],
+    "recall_lower_bound": 0.9761470812646095,
+    "false_alarms": 8875,
+    "cleared": 181,
+    "cleared_share": 0.0203943661971831,
+    "review_queue": 8890
+  },
+  "threshold": {
+    "threshold": 0.08874310980503533,
+    "version": "threshold_v1",
+    "validation_positives": 150,
+    "validation_caught": 150,
+    "recall_lower_bound": 0.9802265618354915,
+    "target": 0.98,
+    "confidence": 0.95,
+    "scorer_path": "/Users/anshdatir/Desktop/Projects/aml-triage/models/amlworld/scorer_v1.joblib",
+    "scorer_hash": "bcf030cdfa044157753a452120285733f9fe3375bd0a64aecb3cfb9756253a4c"
+  },
+  "arms": [
+    {
+      "arm": "Rules only, queue in arrival order",
+      "threshold": 0.0052037784066391035,
+      "test_recall": 0.9898477157360406,
+      "recall_ci95": [
+        0.9638095665949762,
+        0.9987681378596853
+      ],
+      "benign_cleared": 0.00552112676056338,
+      "pr_auc": 0.02444057290188409,
+      "roc_auc": 0.528058339887038
+    },
+    {
+      "arm": "Rank by amount moved",
+      "threshold": 10.04715706778578,
+      "test_recall": 0.9796954314720813,
+      "recall_ci95": [
+        0.9488308781601364,
+        0.9944406407695611
+      ],
+      "benign_cleared": 0.006535211267605634,
+      "pr_auc": 0.21300901577950546,
+      "roc_auc": 0.5707737184528491
+    },
+    {
+      "arm": "Scorer on rule features only",
+      "threshold": 0.07695853757674934,
+      "test_recall": 0.9949238578680203,
+      "recall_ci95": [
+        0.972043539730062,
+        0.9998714914661307
+      ],
+      "benign_cleared": 0.007323943661971831,
+      "pr_auc": 0.21936520887020988,
+      "roc_auc": 0.7809185672410096
+    },
+    {
+      "arm": "Full scorer (32 features)",
+      "threshold": 0.08874310980503533,
+      "test_recall": 0.9949238578680203,
+      "recall_ci95": [
+        0.972043539730062,
+        0.9998714914661307
+      ],
+      "benign_cleared": 0.0203943661971831,
+      "pr_auc": 0.2965998379018398,
+      "roc_auc": 0.8364115249874884
+    }
+  ],
+  "per_typology": [
+    {
+      "typology": "bipartite",
+      "alerts": 9,
+      "caught": 9,
+      "recall": 1.0
+    },
+    {
+      "typology": "cycle",
+      "alerts": 9,
+      "caught": 9,
+      "recall": 1.0
+    },
+    {
+      "typology": "fan_in",
+      "alerts": 5,
+      "caught": 5,
+      "recall": 1.0
+    },
+    {
+      "typology": "fan_out",
+      "alerts": 5,
+      "caught": 5,
+      "recall": 1.0
+    },
+    {
+      "typology": "gather_scatter",
+      "alerts": 16,
+      "caught": 16,
+      "recall": 1.0
+    },
+    {
+      "typology": "random",
+      "alerts": 6,
+      "caught": 6,
+      "recall": 1.0
+    },
+    {
+      "typology": "scatter_gather",
+      "alerts": 13,
+      "caught": 13,
+      "recall": 1.0
+    },
+    {
+      "typology": "stack",
+      "alerts": 22,
+      "caught": 22,
+      "recall": 1.0
+    },
+    {
+      "typology": "unlisted",
+      "alerts": 129,
+      "caught": 128,
+      "recall": 0.9922480620155039
+    }
+  ],
+  "rule_recall": 0.2540983606557377,
+  "end_to_end_recall": 0.2528085212615462,
+  "narratives": {
+    "claims": 19072,
+    "passed": 19072,
+    "ids": 280478,
+    "ids_resolved": 280478,
+    "pass_rate": 1.0,
+    "id_resolution": 1.0
+  },
+  "replay": {
+    "sampled": 200,
+    "matched": 200
+  },
+  "audit_chain": {
+    "verified": true,
+    "entries": 98614
+  },
+  "score_histogram": {
+    "benign": [
+      0,
+      0,
+      0,
+      2706,
+      2615,
+      1035,
+      608,
+      308,
+      168,
+      122,
+      137,
+      86,
+      64,
+      46,
+      43,
+      36,
+      30,
+      42,
+      18,
+      21,
+      42,
+      24,
+      15,
+      7,
+      11,
+      12,
+      3,
+      43,
+      77,
+      24,
+      6,
+      26,
+      475,
+      5,
+      0,
+      8,
+      12,
+      0,
+      0,
+      0
+    ],
+    "laundering": [
+      0,
+      0,
+      0,
+      15,
+      11,
+      11,
+      7,
+      8,
+      1,
+      2,
+      1,
+      2,
+      1,
+      5,
+      1,
+      2,
+      0,
+      3,
+      1,
+      0,
+      4,
+      1,
+      0,
+      1,
+      3,
+      0,
+      0,
+      5,
+      8,
+      4,
+      2,
+      2,
+      40,
+      1,
+      0,
+      9,
+      46,
+      0,
+      0,
+      0
+    ]
+  },
+  "runtime_seconds": 1463.4
+}

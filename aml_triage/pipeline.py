@@ -124,7 +124,7 @@ def main(limit=None):
     ]
     # Recall per laundering pattern, using the answer key (evaluation only).
     key = pd.read_sql("SELECT k.typology, t.ts, t.from_account, t.to_account FROM answer_key k JOIN transactions t USING (txn_id)", con)
-    key["wk"] = (pd.to_datetime(key.ts) - pd.Timestamp(C.START)).dt.days // 7
+    key["wk"] = (pd.to_datetime(key.ts) - pd.Timestamp(C.START)).dt.days // C.WINDOW_DAYS
     typ = pd.concat([key[["from_account", "wk", "typology"]].rename(columns={"from_account": "acct"}),
                      key[["to_account", "wk", "typology"]].rename(columns={"to_account": "acct"})]).drop_duplicates()
     tp = T[T.label == 1].merge(typ, left_on=["subject_account", "wk"], right_on=["acct", "wk"])

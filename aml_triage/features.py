@@ -3,6 +3,8 @@
 import numpy as np
 import pandas as pd
 
+from . import config as C
+
 # The four rule names, used to make one yes/no feature per rule.
 RULES = ["fan_in_v1", "fan_out_v1", "rapid_movement_v1", "structuring_v1"]
 # Turn risk ratings into numbers the model can use.
@@ -88,7 +90,8 @@ def compute(bundle):
         # Total activity this week.
         vol = f["window_in_usd"] + f["window_out_usd"]
         # Average weekly activity over the 4 weeks before.
-        base_weekly = base.amount_usd.sum() / 4.0
+        # (4 earlier weeks on our synthetic bank; 3 earlier days on AMLworld.)
+        base_weekly = base.amount_usd.sum() / (C.HISTORY_DAYS / C.WINDOW_DAYS)
         # How much bigger this week is than normal, on a log scale (0 means the same as usual).
         f["change_vs_baseline"] = float(np.log1p(vol) - np.log1p(base_weekly))
         if len(win):

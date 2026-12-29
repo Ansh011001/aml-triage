@@ -33,7 +33,7 @@ def train(X, y, seed=0):
 def save(model, cols, medians, name="scorer_v1"):
     """Save the model with its feature order and training medians. Returns the path and the file's hash."""
     # Make sure the models folder exists.
-    C.MODELS.mkdir(exist_ok=True)
+    C.MODELS.mkdir(parents=True, exist_ok=True)
     # The file path, for example models/scorer_v1.joblib.
     path = C.MODELS / f"{name}.joblib"
     # Save the model, the exact column order, and the medians used for reasons.

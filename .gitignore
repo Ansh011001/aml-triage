@@ -7,3 +7,7 @@ models/
 .env
 .DS_Store
 data/*.csv
+data/amlworld/raw/
+data/amlworld/*.db
+data/amlworld/bundles/
+data/amlworld/*.csv

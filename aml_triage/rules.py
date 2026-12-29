@@ -23,7 +23,7 @@ def run_rules(con):
     for stmt in [s.strip() for s in sql.split(";") if s.strip()]:
         # If the statement uses :start, pass the real start date as a proper text value.
         if ":start" in stmt:
-            con.execute(stmt, {"start": C.START})
+            con.execute(stmt, {"start": C.START, "window": C.WINDOW_DAYS})
         # Otherwise just run it.
         else:
             con.execute(stmt)
@@ -34,9 +34,9 @@ def run_rules(con):
     # Turn the start date into a real date object.
     start = pd.Timestamp(C.START)
     # Each alert's window starts on day (week number x 7) after the start.
-    raw["window_start"] = [start + pd.Timedelta(days=7 * int(w)) for w in raw.wk]
+    raw["window_start"] = [start + pd.Timedelta(days=C.WINDOW_DAYS * int(w)) for w in raw.wk]
     # Each window is 7 days long.
-    raw["window_end"] = raw.window_start + pd.Timedelta(days=7)
+    raw["window_end"] = raw.window_start + pd.Timedelta(days=C.WINDOW_DAYS)
     # Sort by date, then rule, then account, so the order is always the same.
     raw = raw.sort_values(["window_start", "rule_id", "subject_account"], kind="mergesort").reset_index(drop=True)
     # Give each alert an ID like AL-00001 in that order.
@@ -57,7 +57,7 @@ def label_alerts(alerts, tx):
     touched = pd.concat([bad[["from_account", "ts"]].rename(columns={"from_account": "acct"}),
                          bad[["to_account", "ts"]].rename(columns={"to_account": "acct"})])
     # Work out the week number of each one, the same way the SQL does.
-    touched["wk"] = ((touched.ts - pd.Timestamp(C.START)).dt.days // 7).astype(int)
+    touched["wk"] = ((touched.ts - pd.Timestamp(C.START)).dt.days // C.WINDOW_DAYS).astype(int)
     # Make a set of (account, week) pairs that touched laundering. Sets make lookups instant.
     hit = set(zip(touched.acct, touched.wk))
     # Label each alert 1 if its (account, week) is in the set, otherwise 0.

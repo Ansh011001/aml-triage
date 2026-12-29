@@ -5,8 +5,8 @@
 DROP TABLE IF EXISTS tx_w;
 -- Make a temporary copy of all transactions with one extra column: the week number.
 CREATE TEMP TABLE tx_w AS
--- julianday turns a date into a day number. Days since the start, divided by 7, rounded down, gives the week (0 to 12).
-SELECT *, CAST((julianday(ts) - julianday(:start)) / 7 AS INTEGER) AS wk FROM transactions;
+-- julianday turns a date into a day number. Days since the start, divided by the window length (7 days), rounded down, gives the window number.
+SELECT *, CAST((julianday(ts) - julianday(:start)) / :window AS INTEGER) AS wk FROM transactions;
 
 -- Remove the alerts table from a previous run.
 DROP TABLE IF EXISTS raw_alerts;

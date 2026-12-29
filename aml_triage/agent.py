@@ -35,7 +35,7 @@ class PlaybookPlanner:
         # Unpack the alert: the account and its 7-day window.
         a, ws, we = alert["subject_account"], alert["window_start"], alert["window_end"]
         # 1. History for the alert week plus the 4 weeks before it (the "normal" baseline).
-        runner.call("account_history", account_id=a, start=_d(ws, -28), end=we)
+        runner.call("account_history", account_id=a, start=_d(ws, -C.HISTORY_DAYS), end=we)
         # 2. The customer's profile.
         runner.call("kyc_profile", account_id=a)
         # 3. The network around the account during the alert week, with no peeking past its start.
