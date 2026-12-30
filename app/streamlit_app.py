@@ -81,7 +81,7 @@ st.caption(f"Synthetic bank: {B['transactions']:,} payments, {B['accounts']:,} a
            f"payments ({pct(B['laundering'] / B['transactions'])}). The rules raised {B['alerts']:,} alerts in 13 weeks. "
            f"Results below are from 3 test weeks ({T['alerts']:,} alerts) the model never saw.")
 
-tab_res, tab_exp, tab_claude, tab_how = st.tabs(["Results", "Alert explorer", "Claude vs playbook", "How it works"])
+tab_res, tab_exp, tab_claude, tab_ibm, tab_how = st.tabs(["Results", "Alert explorer", "Claude vs playbook", "IBM benchmark", "How it works"])
 
 # ---------------------------------------------------------------- results
 with tab_res:
@@ -282,6 +282,85 @@ with tab_claude:
                 "before an analyst would see it.\n"
                 "- Claude labelled **69 of 100** narratives with the wrong document type, so the code now sets the label from the score.\n"
                 "- Replay matched on all 100, even though Claude would not answer the same way twice, because what it did is logged.")
+
+# ---------------------------------------------------------------- IBM AMLworld
+with tab_ibm:
+    W = D.get("amlworld")
+    if not W or "v1" not in W["runs"] or "v2" not in W["runs"]:
+        st.info("The IBM AMLworld results are not in this export.")
+    else:
+        v1, v2, wb = W["runs"]["v1"], W["runs"]["v2"], W["bank"] or {}
+        t1, t2 = v1["test"], v2["test"]
+        st.markdown(
+            "To check that the results above are not an artifact of my own synthetic bank, I ran **the same frozen code** on "
+            f"IBM's public **AMLworld** benchmark (HI-Small): {wb.get('transactions', 0):,} transactions, "
+            f"{wb.get('laundering', 0):,} laundering, eight laundering patterns (three of them new to this system), "
+            "and no customer profiles or news. The last 3 of its 10 days were held out as test days.")
+        st.markdown(
+            "**Rules v1** were my original rules, unchanged. They flagged only a quarter of IBM's laundering. "
+            "**Rules v2** were redesigned on IBM's training days only: three quarters of training-day laundering went by "
+            "ACH to a counterparty the account had never paid before, so a noisy rule (rapid movement) was replaced "
+            "with two rules on that pattern.")
+        k = st.columns(4)
+        card(k[0], "Laundering caught end to end", pct(v2["end_to_end_recall"]), f"was {pct(v1['end_to_end_recall'])} with rules v1")
+        card(k[1], "Analyst review queue", f"{t2['review_queue']:,}", f"was {t1['review_queue']:,} (test days)")
+        card(k[2], "False alarms cleared", pct(t2["cleared_share"]), f"was {pct(t1['cleared_share'])}")
+        card(k[3], "Laundering alerts kept", pct(t2["recall"]), f"{t2['caught']} of {t2['laundering']}; 95% CI {pct(t2['recall_ci95'][0])} to {pct(t2['recall_ci95'][1])}")
+
+        left, right = st.columns(2)
+        with left:
+            st.subheader("Rules v1 against rules v2 (test days)")
+            st.dataframe(pd.DataFrame([
+                ("Alerts raised", f"{t1['alerts']:,}", f"{t2['alerts']:,}"),
+                ("Laundering alerts among them", f"{t1['laundering']:,}", f"{t2['laundering']:,}"),
+                ("Rules flag this share of all laundering", pct(v1["rule_recall"]), pct(v2["rule_recall"])),
+                ("Scorer keeps for review", f"{t1['caught']} of {t1['laundering']} ({pct(t1['recall'])})", f"{t2['caught']} of {t2['laundering']} ({pct(t2['recall'])})"),
+                ("False alarms cleared", pct(t1["cleared_share"]), pct(t2["cleared_share"])),
+                ("Alerts left for analysts", f"{t1['review_queue']:,}", f"{t2['review_queue']:,}"),
+                ("Laundering caught end to end", pct(v1["end_to_end_recall"]), pct(v2["end_to_end_recall"])),
+                ("PR-AUC of the full scorer", f"{v1['arms'][-1]['pr_auc']:.2f}", f"{v2['arms'][-1]['pr_auc']:.2f}"),
+                ("Validation cases behind the 98% threshold", f"{v1['threshold']['validation_positives']}", f"{v2['threshold']['validation_positives']}"),
+                ("Narrative claims verified", f"{v1['narratives']['passed']:,} / {v1['narratives']['claims']:,}", f"{v2['narratives']['passed']:,} / {v2['narratives']['claims']:,}"),
+                ("Decisions replayed exactly", f"{v1['replay']['matched']} / {v1['replay']['sampled']}", f"{v2['replay']['matched']} / {v2['replay']['sampled']}"),
+            ], columns=["", "Rules v1", "Rules v2"]), hide_index=True, width="stretch", height=430)
+        with right:
+            st.subheader("Laundering caught and work left")
+            cmp = pd.DataFrame([
+                {"Measure": "Laundering caught end to end", "Rules": "v1", "Value": v1["end_to_end_recall"]},
+                {"Measure": "Laundering caught end to end", "Rules": "v2", "Value": v2["end_to_end_recall"]},
+                {"Measure": "Alerts left for analysts (share of v1)", "Rules": "v1", "Value": 1.0},
+                {"Measure": "Alerts left for analysts (share of v1)", "Rules": "v2", "Value": t2["review_queue"] / t1["review_queue"]}])
+            ch = alt.Chart(cmp).mark_bar(cornerRadiusEnd=4, height=22).encode(
+                x=alt.X("Value:Q", axis=alt.Axis(format="%", title=None), scale=alt.Scale(domain=[0, 1])),
+                y=alt.Y("Rules:N", title=None),
+                row=alt.Row("Measure:N", title=None, header=alt.Header(labelAngle=0, labelAlign="left", labelFontWeight="bold")),
+                color=alt.Color("Rules:N", scale=alt.Scale(domain=["v1", "v2"], range=[BLUE, ORANGE]), legend=None),
+                tooltip=["Measure", "Rules", alt.Tooltip("Value:Q", format=".1%")]).properties(height=60)
+            st.altair_chart(ch, width="stretch")
+            st.caption("Rules v2 catch 2.4 times more laundering while leaving analysts 45% fewer alerts.")
+
+        st.subheader("Recall by laundering pattern (test days)")
+        p1 = {p["typology"]: p for p in v1["per_typology"]}
+        st.dataframe(pd.DataFrame([{
+            "Pattern": p["typology"].replace("_", "-"),
+            "Rules v1: kept / flagged": f"{p1[p['typology']]['caught']} / {p1[p['typology']]['alerts']}" if p["typology"] in p1 else "",
+            "Rules v2: kept / flagged": f"{p['caught']} / {p['alerts']}",
+            "v2 recall": p["recall"]} for p in v2["per_typology"]]),
+            hide_index=True, width="stretch", column_config={"v2 recall": st.column_config.NumberColumn(format="percent")})
+        st.caption("Bipartite, stack and random are patterns this system was never designed around. "
+                   "Rules v2 flag about three times more laundering alerts in every pattern; the few misses are in stack and fan-in.")
+
+        st.markdown(f"""
+**What this shows**
+- **The safety machinery transfers.** Every narrative claim was verified, every sampled decision replayed exactly, and the audit chain
+  ({v2['audit_chain']['entries']:,} entries) verified, on a dataset 6.5 times larger and with no customer profiles.
+- **Rules are the ceiling.** The scorer can only rank what the rules flag. Redesigning two rules moved end-to-end recall from
+  {pct(v1['end_to_end_recall'])} to {pct(v2['end_to_end_recall'])}; no model change could have done that.
+- **Evidence limits automation.** With rules v1, validation had only {v1['threshold']['validation_positives']} laundering alerts, the bare
+  minimum to prove 98% recall, so almost nothing could be cleared. Rules v2 gave {v2['threshold']['validation_positives']}, and clearing rose to {pct(t2['cleared_share'])}.
+- **An honest caveat.** Test recall was {pct(t2['recall'])}, above the 98% target, but its 95% interval reaches down to {pct(t2['recall_ci95'][0])}.
+  The threshold sits close to the edge because it is the highest one that proves 98% on validation; a bank would add a safety margin.
+""")
 
 # ---------------------------------------------------------------- how
 with tab_how:

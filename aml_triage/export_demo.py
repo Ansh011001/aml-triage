@@ -110,6 +110,29 @@ def alert_record(con, audit, claude_audit, claude_row, alert_id, label, thr):
     return rec
 
 
+def amlworld_summary():
+    """Day 8: results on IBM's AMLworld benchmark, rules v1 and v2, if those runs exist on this computer."""
+    folder = C.ROOT / "data" / "amlworld"
+    runs = {}
+    for name, f in [("v1", "results_rules_v1.json"), ("v2", "results.json")]:
+        if (folder / f).exists():
+            r = json.loads((folder / f).read_text())
+            # Keep only what the page shows; drop the local file path.
+            thr = {k: r["threshold"][k] for k in ["threshold", "validation_positives", "validation_caught", "recall_lower_bound"]}
+            runs[name] = {k: r[k] for k in ["test", "arms", "per_typology", "rule_recall", "end_to_end_recall",
+                                            "narratives", "replay", "audit_chain", "score_histogram"]} | {"threshold": thr}
+    if not runs:
+        return None
+    bank = None
+    if (folder / "ledger.db").exists():
+        con = sqlite3.connect(folder / "ledger.db")
+        bank = {"transactions": con.execute("SELECT COUNT(*) FROM transactions").fetchone()[0],
+                "laundering": con.execute("SELECT COUNT(*) FROM transactions WHERE is_laundering = 1").fetchone()[0],
+                "typologies": dict(con.execute("SELECT typology, COUNT(*) FROM answer_key GROUP BY typology").fetchall())}
+        con.close()
+    return {"bank": bank, "runs": runs}
+
+
 def main():
     rng = random.Random(7)
     con = sqlite3.connect(C.LEDGER_DB)
@@ -153,7 +176,8 @@ def main():
             "accounts": con.execute("SELECT COUNT(*) FROM accounts").fetchone()[0],
             "alerts": con.execute("SELECT COUNT(*) FROM alerts").fetchone()[0]}
 
-    out = {"bank": bank, "results": results, "claude": compare["summary"], "alerts": alerts}
+    out = {"bank": bank, "results": results, "claude": compare["summary"], "alerts": alerts,
+           "amlworld": amlworld_summary()}
     DOCS.mkdir(exist_ok=True)
     path = DOCS / "demo_data.json"
     path.write_text(json.dumps(out, default=str, separators=(",", ":")))
