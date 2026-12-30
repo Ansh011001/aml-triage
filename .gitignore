@@ -11,3 +11,4 @@ data/amlworld/raw/
 data/amlworld/*.db
 data/amlworld/bundles/
 data/amlworld/*.csv
+data/amlworld/*-journal

@@ -90,6 +90,18 @@ class TemplateWriter:
             claims.append(Claim(text=f"{span}, {a} sent {len(out)} payments to {m} distinct recipients totalling {money(out.amount_usd.sum())}.",
                                 cites=_ids(out), amount_usd=round(out.amount_usd.sum(), 2), count=len(out),
                                 distinct_counterparties=m, window=[ws, we]))
+        # New-counterparty ACH (AMLworld rules v2): the ACH payments in or out during the window.
+        if rule in ("new_cp_ach_in_v2", "new_cp_ach_out_v2"):
+            side = inn if rule == "new_cp_ach_in_v2" else out
+            ach = side[side.payment_format == "ACH"]
+            if len(ach) and len(ach) <= 400:
+                who = "from_account" if rule == "new_cp_ach_in_v2" else "to_account"
+                verb, role = ("received", "senders") if rule == "new_cp_ach_in_v2" else ("sent", "recipients")
+                m = ach[who].nunique()
+                claims.append(Claim(text=f"{span}, {a} {verb} {len(ach)} ACH payments, {'from' if verb == 'received' else 'to'} "
+                                         f"{m} distinct {role}, totalling {money(ach.amount_usd.sum())}.",
+                                    cites=_ids(ach), amount_usd=round(ach.amount_usd.sum(), 2), count=len(ach),
+                                    distinct_counterparties=m, window=[ws, we]))
         # Structuring: deposits just under $10,000.
         if rule == "structuring_v1":
             dep = inn[inn.payment_format.isin(["Cash", "Cheque"]) & (inn.amount_usd >= 8000) & (inn.amount_usd < 10000)]

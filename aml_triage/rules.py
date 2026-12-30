@@ -16,7 +16,7 @@ from . import config as C
 def run_rules(con):
     """Run every statement in rules.sql and return the alerts as a table."""
     # Read the whole rules.sql file as text.
-    sql = (C.ROOT / "aml_triage" / "rules.sql").read_text()
+    sql = (C.ROOT / "aml_triage" / C.RULES_FILE).read_text()
     # Throw away comment lines (they start with --), keep everything else.
     sql = "\n".join(line for line in sql.splitlines() if not line.strip().startswith("--"))
     # Split the file into separate statements at each semicolon, and skip empty pieces.
@@ -68,6 +68,10 @@ def label_alerts(alerts, tx):
 
 def split_by_time(alerts):
     """Earliest 60% of alerts are train, next 20% validation, last 20% test. A week is never split."""
+    # If the split is pinned to fixed windows (AMLworld), use it, so different rule versions use the same days.
+    if C.SPLIT_WINDOWS:
+        alerts["split"] = alerts.wk.map({w: s for s, ws in C.SPLIT_WINDOWS.items() for w in ws})
+        return alerts
     # Count how many alerts each week has, in week order.
     weeks = alerts.groupby("wk").size().sort_index()
     # Running share of all alerts up to and including each week (goes from small up to 1.0).

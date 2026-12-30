@@ -105,7 +105,7 @@ def main():
         "Rules only, queue in arrival order": rng.random(len(va)),
         "Rank by amount moved": np.log1p(va.window_in_usd + va.window_out_usd).values,
         "Scorer on rule features only": rule_model.predict_proba(va[RULE_ONLY].values)[:, 1],
-        "Full scorer (32 features)": s_va,
+        f"Full scorer ({len(FEATURES)} features)": s_va,
     }
     # For each approach: its threshold, recall, false alarms cleared, PR-AUC and ROC-AUC.
     print(f"      {'approach':<38}{'recall':>8}{'cleared':>9}{'PR-AUC':>8}{'ROC-AUC':>9}")

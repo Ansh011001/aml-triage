@@ -21,6 +21,10 @@ RATES_TO_USD = {
     "Mexican Peso": 0.055}
 
 RULE_VERSION = "rules_v1"
+RULES_FILE = "rules.sql"  # the SQL file with the monitoring rules
+# The rule names, in the order the scorer sees them as yes/no features.
+RULE_IDS = ["fan_in_v1", "fan_out_v1", "rapid_movement_v1", "structuring_v1"]
+SPLIT_WINDOWS = None  # None: split by alert share (60/20/20). A dict pins windows to train/valid/test.
 FEATURES_VERSION = "features_v1"
 THRESHOLD_VERSION = "threshold_v1"
 
@@ -58,5 +62,12 @@ if DATASET == "amlworld":
     WINDOW_DAYS = 1  # only 10 days of data, so alerts cover one day each
     HISTORY_DAYS = 3  # look back 3 days for the account's normal behaviour
     DISPOSITION_LAG_DAYS = 1  # an earlier alert's outcome is known one day after its window ends
+    # Pin the split to days, so rule versions with different alert volumes are compared on the same days.
+    SPLIT_WINDOWS = {"train": [0, 1, 2, 3], "valid": [4, 5, 6], "test": [7, 8, 9]}
+    # AML_RULES=v1 reruns the original rules; the default is the redesigned v2.
+    if os.environ.get("AML_RULES", "v2") == "v2":
+        RULE_VERSION = "rules_amlworld_v2"
+        RULES_FILE = "rules_amlworld_v2.sql"
+        RULE_IDS = ["fan_in_v1", "fan_out_v1", "structuring_v1", "new_cp_ach_in_v2", "new_cp_ach_out_v2"]
 elif DATASET != "synthetic":
     raise ValueError(f"unknown AML_DATASET {DATASET!r}: use synthetic or amlworld")

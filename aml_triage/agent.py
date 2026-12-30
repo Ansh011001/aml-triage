@@ -50,7 +50,7 @@ class PlaybookPlanner:
         # Find the two biggest recipients of the account's money this week.
         biggest = sorted([e for e in g["edges"] if e["from"] == a and e["to"] != "CASH"], key=lambda e: -e["usd"])[:2]
         # Follow-up B: for these rules, check where the money went.
-        if alert["rule_id"].startswith(("rapid", "fan_in", "structuring")):
+        if alert["rule_id"].startswith(("rapid", "fan_in", "structuring", "new_cp_ach_in")):
             for e in biggest:
                 # Leave room in the budget for the last follow-up.
                 if len(runner.calls) < runner.budget - 1:

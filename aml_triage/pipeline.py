@@ -120,7 +120,7 @@ def main(limit=None):
             np.log1p(T.window_in_usd + T.window_out_usd).values, y),
         arm("Scorer on rule features only", rule_model.predict_proba(va[RULE_ONLY].values)[:, 1], va.label.values,
             rule_model.predict_proba(T[RULE_ONLY].values)[:, 1], y),
-        arm("Full scorer (32 features)", art["model"].predict_proba(va[FEATURES].values)[:, 1], va.label.values, T.score.values, y),
+        arm(f"Full scorer ({len(FEATURES)} features)", art["model"].predict_proba(va[FEATURES].values)[:, 1], va.label.values, T.score.values, y),
     ]
     # Recall per laundering pattern, using the answer key (evaluation only).
     key = pd.read_sql("SELECT k.typology, t.ts, t.from_account, t.to_account FROM answer_key k JOIN transactions t USING (txn_id)", con)

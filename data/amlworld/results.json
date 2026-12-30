@@ -1,143 +1,143 @@
 {
   "test": {
-    "alerts": 9072,
-    "laundering": 197,
-    "caught": 196,
-    "recall": 0.9949238578680203,
+    "alerts": 5695,
+    "laundering": 598,
+    "caught": 589,
+    "recall": 0.9849498327759197,
     "recall_ci95": [
-      0.972043539730062,
-      0.9998714914661307
+      0.9716230220037898,
+      0.9930956156157813
     ],
-    "recall_lower_bound": 0.9761470812646095,
-    "false_alarms": 8875,
-    "cleared": 181,
-    "cleared_share": 0.0203943661971831,
-    "review_queue": 8890
+    "recall_lower_bound": 0.9738842861759374,
+    "false_alarms": 5097,
+    "cleared": 758,
+    "cleared_share": 0.14871493035118696,
+    "review_queue": 4928
   },
   "threshold": {
-    "threshold": 0.08874310980503533,
+    "threshold": 0.062265110458206964,
     "version": "threshold_v1",
-    "validation_positives": 150,
-    "validation_caught": 150,
-    "recall_lower_bound": 0.9802265618354915,
+    "validation_positives": 564,
+    "validation_caught": 559,
+    "recall_lower_bound": 0.9814508508490258,
     "target": 0.98,
     "confidence": 0.95,
     "scorer_path": "/Users/anshdatir/Desktop/Projects/aml-triage/models/amlworld/scorer_v1.joblib",
-    "scorer_hash": "bcf030cdfa044157753a452120285733f9fe3375bd0a64aecb3cfb9756253a4c"
+    "scorer_hash": "7635bbbb5ca77cc209f0ca6fdb1a318552501b3874c8505b18c90aa8aa1ae84c"
   },
   "arms": [
     {
       "arm": "Rules only, queue in arrival order",
-      "threshold": 0.0052037784066391035,
-      "test_recall": 0.9898477157360406,
+      "threshold": 0.007087912202419444,
+      "test_recall": 0.9933110367892977,
       "recall_ci95": [
-        0.9638095665949762,
-        0.9987681378596853
+        0.9829627983483823,
+        0.9981745638550671
       ],
-      "benign_cleared": 0.00552112676056338,
-      "pr_auc": 0.02444057290188409,
-      "roc_auc": 0.528058339887038
+      "benign_cleared": 0.006474396703943496,
+      "pr_auc": 0.09940510543553827,
+      "roc_auc": 0.4840895982488223
     },
     {
       "arm": "Rank by amount moved",
-      "threshold": 10.04715706778578,
-      "test_recall": 0.9796954314720813,
+      "threshold": 7.784660484121998,
+      "test_recall": 0.9916387959866221,
       "recall_ci95": [
-        0.9488308781601364,
-        0.9944406407695611
+        0.9805963310037679,
+        0.9972797264709364
       ],
-      "benign_cleared": 0.006535211267605634,
-      "pr_auc": 0.21300901577950546,
-      "roc_auc": 0.5707737184528491
+      "benign_cleared": 0.015891701000588582,
+      "pr_auc": 0.18613538693763698,
+      "roc_auc": 0.5581324314978382
     },
     {
       "arm": "Scorer on rule features only",
-      "threshold": 0.07695853757674934,
-      "test_recall": 0.9949238578680203,
+      "threshold": 0.11841917077536933,
+      "test_recall": 0.9899665551839465,
       "recall_ci95": [
-        0.972043539730062,
-        0.9998714914661307
+        0.9782901048056268,
+        0.9963092522036477
       ],
-      "benign_cleared": 0.007323943661971831,
-      "pr_auc": 0.21936520887020988,
-      "roc_auc": 0.7809185672410096
+      "benign_cleared": 0.044928389248577595,
+      "pr_auc": 0.21989558898190803,
+      "roc_auc": 0.574717700686941
     },
     {
-      "arm": "Full scorer (32 features)",
-      "threshold": 0.08874310980503533,
-      "test_recall": 0.9949238578680203,
+      "arm": "Full scorer (33 features)",
+      "threshold": 0.062265110458206964,
+      "test_recall": 0.9849498327759197,
       "recall_ci95": [
-        0.972043539730062,
-        0.9998714914661307
+        0.9716230220037898,
+        0.9930956156157813
       ],
-      "benign_cleared": 0.0203943661971831,
-      "pr_auc": 0.2965998379018398,
-      "roc_auc": 0.8364115249874884
+      "benign_cleared": 0.14871493035118696,
+      "pr_auc": 0.47193746550186166,
+      "roc_auc": 0.7325418650750688
     }
   ],
   "per_typology": [
     {
       "typology": "bipartite",
-      "alerts": 9,
-      "caught": 9,
-      "recall": 1.0
+      "alerts": 7,
+      "caught": 6,
+      "recall": 0.8571428571428571
     },
     {
       "typology": "cycle",
-      "alerts": 9,
-      "caught": 9,
+      "alerts": 31,
+      "caught": 31,
       "recall": 1.0
     },
     {
       "typology": "fan_in",
-      "alerts": 5,
-      "caught": 5,
-      "recall": 1.0
+      "alerts": 35,
+      "caught": 32,
+      "recall": 0.9142857142857143
     },
     {
       "typology": "fan_out",
-      "alerts": 5,
-      "caught": 5,
+      "alerts": 25,
+      "caught": 25,
       "recall": 1.0
     },
     {
       "typology": "gather_scatter",
-      "alerts": 16,
-      "caught": 16,
-      "recall": 1.0
+      "alerts": 58,
+      "caught": 57,
+      "recall": 0.9827586206896551
     },
     {
       "typology": "random",
-      "alerts": 6,
-      "caught": 6,
+      "alerts": 26,
+      "caught": 26,
       "recall": 1.0
     },
     {
       "typology": "scatter_gather",
-      "alerts": 13,
-      "caught": 13,
+      "alerts": 54,
+      "caught": 54,
       "recall": 1.0
     },
     {
       "typology": "stack",
-      "alerts": 22,
-      "caught": 22,
-      "recall": 1.0
+      "alerts": 45,
+      "caught": 42,
+      "recall": 0.9333333333333333
     },
     {
       "typology": "unlisted",
-      "alerts": 129,
-      "caught": 128,
-      "recall": 0.9922480620155039
+      "alerts": 323,
+      "caught": 322,
+      "recall": 0.9969040247678018
     }
   ],
-  "rule_recall": 0.2540983606557377,
-  "end_to_end_recall": 0.2528085212615462,
+  "rule_recall": 0.6109880372175455,
+  "end_to_end_recall": 0.6017925650855088,
   "narratives": {
-    "claims": 19072,
-    "passed": 19072,
-    "ids": 280478,
-    "ids_resolved": 280478,
+    "claims": 7680,
+    "passed": 7680,
+    "ids": 204511,
+    "ids_resolved": 204511,
     "pass_rate": 1.0,
     "id_resolution": 1.0
   },
@@ -147,93 +147,93 @@
   },
   "audit_chain": {
     "verified": true,
-    "entries": 98614
+    "entries": 53596
   },
   "score_histogram": {
     "benign": [
-      0,
-      0,
-      0,
-      2706,
-      2615,
-      1035,
-      608,
-      308,
-      168,
-      122,
-      137,
-      86,
-      64,
-      46,
-      43,
-      36,
-      30,
-      42,
-      18,
-      21,
-      42,
-      24,
-      15,
-      7,
-      11,
-      12,
-      3,
-      43,
+      345,
+      335,
+      142,
+      105,
+      87,
+      88,
+      89,
       77,
-      24,
-      6,
-      26,
-      475,
-      5,
-      0,
-      8,
+      99,
+      100,
+      110,
+      150,
+      172,
+      168,
+      194,
+      209,
+      207,
+      328,
+      321,
+      292,
+      311,
+      240,
+      252,
+      201,
+      160,
+      104,
+      57,
+      51,
+      28,
+      23,
       12,
-      0,
-      0,
-      0
+      10,
+      3,
+      2,
+      5,
+      3,
+      5,
+      5,
+      6,
+      1
     ],
     "laundering": [
-      0,
-      0,
-      0,
-      15,
-      11,
-      11,
+      4,
+      4,
+      3,
       7,
-      8,
-      1,
-      2,
-      1,
-      2,
-      1,
-      5,
-      1,
-      2,
-      0,
-      3,
-      1,
-      0,
-      4,
-      1,
-      0,
-      1,
-      3,
-      0,
-      0,
-      5,
-      8,
-      4,
-      2,
-      2,
-      40,
-      1,
-      0,
+      11,
+      6,
+      7,
+      12,
       9,
-      46,
-      0,
-      0,
-      0
+      5,
+      15,
+      16,
+      10,
+      8,
+      18,
+      18,
+      13,
+      29,
+      16,
+      27,
+      30,
+      19,
+      11,
+      18,
+      23,
+      18,
+      16,
+      11,
+      14,
+      4,
+      9,
+      7,
+      7,
+      7,
+      11,
+      21,
+      16,
+      23,
+      58,
+      37
     ]
   },
-  "runtime_seconds": 1463.4
+  "runtime_seconds": 466.9
 }

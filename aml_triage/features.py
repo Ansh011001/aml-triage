@@ -6,7 +6,8 @@ import pandas as pd
 from . import config as C
 
 # The four rule names, used to make one yes/no feature per rule.
-RULES = ["fan_in_v1", "fan_out_v1", "rapid_movement_v1", "structuring_v1"]
+# (Set in config: the 4 original rules on our bank, the redesigned set on AMLworld.)
+RULES = list(C.RULE_IDS)
 # Turn risk ratings into numbers the model can use.
 RISK = {"low": 0, "medium": 1, "high": 2}
 
